@@ -1,0 +1,67 @@
+name: miloops
+
+services:
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+    ports:
+      - "127.0.0.1:${MILOOPS_PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./compose/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    restart: unless-stopped
+
+  pyroscope:
+    image: grafana/pyroscope:2.5.1
+    command:
+      - -pyroscopedb.data-path=/data
+      - -usage-stats.enabled=false
+    ports:
+      - "127.0.0.1:${MILOOPS_PYROSCOPE_PORT:-4040}:4040"
+    volumes:
+      - pyroscope-data:/data
+    restart: unless-stopped
+
+  loki:
+    image: grafana/loki:3.7.0
+    command: ["-config.file=/etc/loki/miloops.yml"]
+    ports:
+      - "127.0.0.1:${MILOOPS_LOKI_PORT:-3100}:3100"
+    volumes:
+      - ./compose/loki.yml:/etc/loki/miloops.yml:ro
+      - loki-data:/loki
+    restart: unless-stopped
+
+  promtail:
+    image: grafana/promtail:3.6.11
+    command: ["-config.file=/etc/promtail/miloops.yml"]
+    depends_on:
+      - loki
+    volumes:
+      - ./compose/promtail.yml:/etc/promtail/miloops.yml:ro
+      - ./.data/logs:/var/log/miloops:ro
+      - promtail-positions:/var/lib/promtail
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:13.3.2
+    ports:
+      - "127.0.0.1:${MILOOPS_GRAFANA_PORT:-3000}:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: "${MILOOPS_GRAFANA_PASSWORD:-admin}"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./compose/grafana/provisioning:/etc/grafana/provisioning:ro
+    restart: unless-stopped
+
+volumes:
+  prometheus-data:
+  pyroscope-data:
+  loki-data:
+  promtail-positions:
+  grafana-data:

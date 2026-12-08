@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>MiloOps · 连接配置</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">M</span>
+        <span>MiloOps</span>
+      </div>
+      <nav aria-label="连接配置">
+        <p class="nav-heading">观测数据源</p>
+        <button class="nav-button" type="button" data-source="prometheus" aria-current="true">
+          <span class="source-mark metrics" aria-hidden="true">M</span> Prometheus
+          <span class="nav-status" aria-hidden="true"></span>
+        </button>
+        <button class="nav-button" type="button" data-source="pyroscope">
+          <span class="source-mark profiles" aria-hidden="true">P</span> Pyroscope
+          <span class="nav-status" aria-hidden="true"></span>
+        </button>
+        <button class="nav-button" type="button" data-source="loki">
+          <span class="source-mark logs" aria-hidden="true">L</span> Loki
+          <span class="nav-status" aria-hidden="true"></span>
+        </button>
+        <p class="nav-heading model-heading">模型</p>
+        <button class="nav-button" type="button" data-source="llm">
+          <span class="source-mark model" aria-hidden="true">AI</span> LLM
+          <span class="nav-status" aria-hidden="true"></span>
+        </button>
+      </nav>
+      <div class="sidebar-footer"><span class="footer-dot" aria-hidden="true"></span> 本机实例</div>
+    </aside>
+
+    <main>
+      <div class="workspace">
+        <p class="section-label">连接配置</p>
+        <header class="page-header">
+          <div>
+            <h1 id="source-title">Prometheus</h1>
+            <p id="source-description">接入时序指标，查询故障发生前后的变化。</p>
+          </div>
+          <span class="status-pill" id="save-state">读取中</span>
+        </header>
+
+        <div class="panels">
+          <section class="panel" aria-labelledby="connection-heading">
+            <div class="panel-header">
+              <h2 id="connection-heading">连接参数</h2>
+            </div>
+            <form id="connection-form" autocomplete="off">
+              <div class="field">
+                <label for="url">服务地址</label>
+                <input id="url" name="url" type="url" spellcheck="false" maxlength="2048" required>
+                <span class="field-help" id="url-hint">如有反向代理路径前缀，可一并填写。</span>
+              </div>
+              <div class="field" id="model-field" hidden>
+                <label for="model">模型名</label>
+                <input id="model" name="model" type="text" maxlength="256" spellcheck="false">
+              </div>
+              <div class="field">
+                <label for="auth">认证方式</label>
+                <select id="auth" name="auth">
+                  <option value="none">无认证</option>
+                  <option value="bearer">Bearer Token</option>
+                  <option value="basic">Basic Auth</option>
+                </select>
+              </div>
+              <div class="field" id="username-field" hidden>
+                <label for="username">用户名</label>
+                <input id="username" name="username" type="text" maxlength="256" autocomplete="off">
+              </div>
+              <div class="field" id="secret-field" hidden>
+                <label for="secret" id="secret-label">Token</label>
+                <input id="secret" name="secret" type="password" maxlength="4096" autocomplete="new-password" aria-describedby="secret-hint">
+                <span class="field-help" id="secret-hint"></span>
+              </div>
+              <div class="field-pair">
+                <div class="field" id="tenant-field">
+                  <label for="tenant">租户 ID <span class="optional">可选</span></label>
+                  <input id="tenant" name="tenant" type="text" maxlength="256" placeholder="未启用多租户时留空">
+                </div>
+                <div class="field">
+                  <label for="timeout">超时 <span class="optional">秒</span></label>
+                  <input id="timeout" name="timeout" type="number" value="10" min="1" max="30" required>
+                </div>
+              </div>
+              <div class="actions">
+                <button class="button primary" id="save-button" type="submit">保存配置</button>
+                <button class="button secondary" id="test-button" type="button" disabled>测试连接</button>
+              </div>
+              <p class="notice" id="connection-message" role="status" hidden></p>
+            </form>
+          </section>
+
+          <section class="panel" id="query-panel" aria-labelledby="query-heading">
+            <div class="panel-header">
+              <h2 id="query-heading">PromQL 查询</h2>
+              <p>使用已保存的 Prometheus 连接执行区间查询。</p>
+            </div>
+            <form id="query-form">
+              <div class="field">
+                <label for="expression">表达式</label>
+                <textarea id="expression" name="query" rows="3" maxlength="4096" spellcheck="false" required>up</textarea>
+              </div>
+              <div class="field-pair">
+                <div class="field">
+                  <label for="minutes">时间窗口</label>
+                  <select id="minutes" name="minutes">
+                    <option value="5">最近 5 分钟</option>
+                    <option value="15" selected>最近 15 分钟</option>
+                    <option value="60">最近 1 小时</option>
+                    <option value="180">最近 3 小时</option>
+                    <option value="1440">最近 24 小时</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="step">采样步长 <span class="optional">秒</span></label>
+                  <input id="step" name="step_seconds" type="number" value="15" min="1" max="3600" required>
+                </div>
+              </div>
+              <div class="actions">
+                <button class="button primary" id="query-button" type="submit" disabled>运行查询</button>
+              </div>
+              <p class="notice neutral" id="query-message" role="status">保存左侧连接后即可查询。</p>
+            </form>
+            <div id="query-results" class="results" hidden>
+              <p id="query-window" class="result-meta"></p>
+              <details>
+                <summary>查看时间序列 JSON</summary>
+                <pre id="query-json"></pre>
+              </details>
+            </div>
+          </section>
+
+          <section class="panel pending" id="pending-panel" aria-labelledby="pending-heading" hidden>
+            <div class="panel-header">
+              <h2 id="pending-heading">接入进度</h2>
+            </div>
+            <p id="pending-text"></p>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,28 @@
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    uid: miloops-prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: true
+    jsonData:
+      timeInterval: 15s
+
+  - name: Pyroscope
+    uid: miloops-pyroscope
+    type: grafana-pyroscope-datasource
+    access: proxy
+    url: http://pyroscope:4040
+    editable: true
+    jsonData:
+      minStep: 15s
+
+  - name: Loki
+    uid: miloops-loki
+    type: loki
+    access: proxy
+    url: http://loki:3100
+    editable: true
