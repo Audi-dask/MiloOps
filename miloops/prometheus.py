@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 import httpx
 
-from .settings import Auth, ConnectionSettings
+from .settings import ConnectionSettings
 
 
 MAX_POINTS = 120
@@ -37,8 +37,8 @@ class PrometheusClient:
         if data["resultType"] != "vector" or not data["result"]:
             raise PrometheusError("Prometheus 探测查询没有返回预期的样本")
 
-    def query_range(self, query: str, minutes: int, step_seconds: int) -> dict:
-        end = datetime.now(timezone.utc).replace(microsecond=0)
+    def query_range(self, query: str, minutes: int, step_seconds: int, *, end: datetime | None = None) -> dict:
+        end = end or datetime.now(timezone.utc).replace(microsecond=0)
         start = end - timedelta(minutes=minutes)
         step = adjust_step_for_max_points(start, end, step_seconds)
         params = {
@@ -63,12 +63,8 @@ class PrometheusClient:
 
     def _query(self, endpoint: str, params: dict[str, str]) -> dict:
         # Follows HolmesGPT's range-query form encoding and per-query deadline.
-        headers = {"Accept": "application/json"}
-        auth = None
-        if self.settings.auth == Auth.BEARER:
-            headers["Authorization"] = f"Bearer {self.settings.secret}"
-        if self.settings.auth == Auth.BASIC:
-            auth = (self.settings.username, self.settings.secret)
+        headers, auth = self.settings.request_auth()
+        headers["Accept"] = "application/json"
         if self.settings.tenant:
             headers["X-Scope-OrgID"] = self.settings.tenant
         if any(not value.isascii() for value in headers.values()):

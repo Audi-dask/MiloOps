@@ -18,7 +18,10 @@ python3 -m venv .venv
 2. 点 **测试连接**。MiloOps 会执行 `vector(1)` 检查 Prometheus 查询 API。
 3. 在右侧执行 `up` 区间查询。页面显示实际时间窗、采样步长和返回的时间序列。
 
-Pyroscope、Loki 和 LLM 页面当前支持持久化连接设置。实际 Profile 查询、LogQL 查询和模型调用还未接入。
+LLM 页面保存配置后，点 **测试连接**，用配置的模型执行一次简短的 Chat Completions 请求。
+测试请求只包含固定文本，不带告警、指标或日志数据。
+
+保存四项连接后，打开 [诊断聊天](http://127.0.0.1:8040/chat)。输入服务、现象和大致时间，支持工具调用的模型可以按需查询 Prometheus、Pyroscope CPU Profile 和 Loki，并在回答下显示查询证据。每条消息发起一次独立诊断。模型分析证据时每轮至少预留 30 秒，总诊断预算为 90 秒。
 
 ## 本机配置
 
@@ -72,7 +75,7 @@ Grafana 的 **Connections → Data sources** 应显示 Prometheus、Pyroscope �
 
 ### 验证日志采集
 
-Promtail 读取仓库内 `.data/logs/*.log`，并给这些日志加上 `job="miloops"` 标签。
+Promtail 读取仓库内 `.data/logs/*.log`，其中 java-demo.log 使用 `service_name="java-demo"` 和 `job="java-demo"`，其他文件使用 `job="miloops"` 标签。
 下面的命令会写入一条测试日志。
 
 ```sh

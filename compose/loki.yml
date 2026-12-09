@@ -27,3 +27,8 @@ schema_config:
 
 analytics:
   reporting_enabled: false
+
+compactor:
+  retention_enabled: true
+  delete_request_store: filesystem
+  working_directory: /loki/compactor

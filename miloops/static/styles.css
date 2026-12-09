@@ -246,3 +246,12 @@ pre {
   main { padding: 1.35rem .85rem; }
   .panel-header, form, .results { padding-inline: 1rem; }
 }
+
+a.nav-button { text-decoration: none; }
+.chat-panel { max-width: 58rem; }
+.chat-messages { display: grid; gap: .8rem; padding: 1.2rem 1.3rem; }
+.chat-messages:empty { display: none; }
+.chat-message { min-width: 0; padding: .85rem 1rem; border-radius: .6rem; background: #f4f6fa; }
+.chat-message .message-body, .chat-message p { margin: .4rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+.chat-message details { margin-top: .6rem; }
+.chat-messages:not(:empty) + .chat-form { border-top: 1px solid var(--line); }

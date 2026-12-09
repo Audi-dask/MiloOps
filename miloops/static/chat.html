@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MiloOps · 诊断聊天</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/chat.js" defer></script>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">M</span> MiloOps</div>
+      <nav aria-label="工作区">
+        <a class="nav-button" href="/chat" aria-current="true">诊断聊天</a>
+        <a class="nav-button" href="/">连接配置</a>
+      </nav>
+    </aside>
+    <main>
+      <div class="workspace">
+        <header class="page-header"><div><h1>诊断聊天</h1>
+          <p>输入服务、异常现象和时间范围。默认使用北京时间（UTC+8），也可以指定 UTC。</p>
+        </div></header>
+        <section class="panel chat-panel" aria-label="诊断对话">
+          <div id="messages" class="chat-messages" role="log"></div>
+          <form id="chat-form" class="chat-form">
+            <div class="field">
+              <label for="question">诊断问题</label>
+              <textarea id="question" rows="3" maxlength="2000" required
+                placeholder="例如：java-demo 最近 15 分钟 CPU 为什么升高？"></textarea>
+            </div>
+            <button class="button primary" id="send" type="submit">开始诊断</button>
+          </form>
+        </section>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

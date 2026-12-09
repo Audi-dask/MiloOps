@@ -9,6 +9,8 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from .diagnosis import DiagnosisError, diagnose
+from .llm import LLMConnectionError, probe_model
 from .prometheus import PrometheusClient, PrometheusError
 from .settings import ConnectionSettings, ConnectionStore, SettingsError, Source
 
@@ -59,6 +61,11 @@ def index():
     return FileResponse(STATIC_DIRECTORY / "index.html")
 
 
+@app.get("/chat", include_in_schema=False)
+def chat_page():
+    return FileResponse(STATIC_DIRECTORY / "chat.html")
+
+
 @app.get("/api/connections")
 def list_connections(request: Request):
     return request.app.state.connections.list_public()
@@ -88,6 +95,18 @@ def test_prometheus(request: Request):
     return {"message": "Prometheus 已连接，探测查询返回正常"}
 
 
+@app.post("/api/llm/test")
+def test_llm(request: Request):
+    settings = request.app.state.connections.get(Source.LLM)
+    if settings is None:
+        raise HTTPException(status_code=409, detail="请先保存 LLM 配置")
+    try:
+        elapsed_ms = probe_model(settings)
+    except LLMConnectionError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+    return {"message": f"LLM 已连接，模型已响应（{elapsed_ms} ms）"}
+
+
 @app.post("/api/prometheus/query")
 def query_prometheus(params: RangeQuery, request: Request):
     query = params.query.strip()
@@ -98,4 +117,18 @@ def query_prometheus(params: RangeQuery, request: Request):
             query, params.minutes, params.step_seconds
         )
     except PrometheusError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+class ChatRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=2000)
+
+
+@app.post("/api/chat")
+def chat(params: ChatRequest, request: Request):
+    question = params.question.strip()
+    if not question:
+        raise HTTPException(status_code=422, detail="请输入诊断问题")
+    try:
+        return diagnose(request.app.state.connections, question)
+    except DiagnosisError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc

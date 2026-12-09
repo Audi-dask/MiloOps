@@ -5,38 +5,40 @@ const sources = {
     name: "Prometheus",
     description: "接入时序指标，查询故障发生前后的变化。",
     example: "http://127.0.0.1:9090",
+    testingMessage: "正在执行 Prometheus 探测查询…",
   },
   pyroscope: {
     name: "Pyroscope",
     description: "配置持续剖析数据源，用于查询 CPU 热点和调用栈。",
     example: "http://127.0.0.1:4040",
-    pending: "当前可以保存连接参数。CPU Profile 查询将在下一步接入。",
+    pending: "已保存的连接可在诊断聊天中用于查询 CPU Profile。",
   },
   loki: {
     name: "Loki",
     description: "配置日志数据源，用于按时间窗口和关键词回查。",
     example: "http://127.0.0.1:3100",
-    pending: "当前可以保存连接参数。LogQL 查询将在后续接入。",
+    pending: "已保存的连接可在诊断聊天中用于执行 LogQL 查询。",
   },
   llm: {
     name: "LLM",
     description: "配置兼容 OpenAI API 的模型地址、模型名和凭据。",
     example: "https://api.example.com/v1",
-    pending: "当前可以保存模型配置。模型连通检查和工具调用将在后续接入。",
+    testingMessage: "正在请求已保存的模型…",
+    pending: "测试连接会向所选模型发送一条简短请求，用于验证接口地址、凭据和模型名。",
   },
 };
 
 const byId = (id) => document.getElementById(id);
 const connectionForm = byId("connection-form");
 const queryForm = byId("query-form");
-const navButtons = document.querySelectorAll(".nav-button");
+const navButtons = document.querySelectorAll("[data-source]");
 const state = {
   source: "prometheus",
   configs: {},
   loading: true,
   dirty: false,
   saving: new Set(),
-  testing: false,
+  testing: new Set(),
   querying: false,
 };
 
@@ -79,15 +81,16 @@ function syncAuthFields() {
 
 function updateControls() {
   const saving = state.saving.has(state.source);
-  const prometheusReady = !!state.configs.prometheus && !state.dirty && !saving;
+  const currentReady = !!state.configs[state.source] && !state.dirty && !saving;
+  const testing = state.testing.has(state.source);
   byId("save-button").disabled = state.loading || saving;
   byId("save-button").textContent = saving ? "保存中…" : "保存配置";
   connectionForm.querySelectorAll("input, select").forEach((field) => {
     field.disabled = state.loading || saving;
   });
-  byId("test-button").disabled = !prometheusReady || state.testing;
-  byId("test-button").textContent = state.testing ? "测试中…" : "测试连接";
-  byId("query-button").disabled = !prometheusReady || state.querying;
+  byId("test-button").disabled = !currentReady || testing;
+  byId("test-button").textContent = testing ? "测试中…" : "测试连接";
+  byId("query-button").disabled = state.source !== "prometheus" || !currentReady || state.querying;
   byId("query-button").textContent = state.querying ? "查询中…" : "运行查询";
 
   const badge = byId("save-state");
@@ -120,7 +123,7 @@ function renderSource() {
   byId("url").placeholder = source.example;
   byId("url").value = saved.url ?? "";
   byId("url-hint").textContent = isModel
-    ? "填写 API 基础地址，例如网关提供的 /v1 地址。"
+    ? "填写兼容 Chat Completions 的 API 基础地址，例如网关提供的 /v1 地址。"
     : "如有反向代理路径前缀，可一并填写。";
   byId("auth").value = saved.auth ?? "none";
   byId("username").value = saved.username ?? "";
@@ -132,7 +135,7 @@ function renderSource() {
   byId("model-field").hidden = !isModel;
   byId("tenant-field").hidden = isModel;
 
-  byId("test-button").hidden = !isPrometheus;
+  byId("test-button").hidden = !source.testingMessage;
   byId("query-panel").hidden = !isPrometheus;
   byId("pending-panel").hidden = isPrometheus;
   byId("pending-text").textContent = source.pending ?? "";
@@ -194,20 +197,25 @@ connectionForm.addEventListener("submit", async (event) => {
 });
 
 byId("test-button").addEventListener("click", async () => {
-  state.testing = true;
+  const source = state.source;
+  const connection = state.configs[source];
+  const isCurrent = () =>
+    state.source === source && !state.dirty && state.configs[source] === connection;
+
+  state.testing.add(source);
   updateControls();
-  notice(byId("connection-message"), "正在执行 Prometheus 探测查询…", "neutral");
+  notice(byId("connection-message"), sources[source].testingMessage, "neutral");
   try {
-    const result = await api("/api/prometheus/test", { method: "POST" });
-    if (state.source === "prometheus" && !state.dirty) {
+    const result = await api("/api/" + source + "/test", { method: "POST" });
+    if (isCurrent()) {
       notice(byId("connection-message"), result.message);
     }
   } catch (error) {
-    if (state.source === "prometheus" && !state.dirty) {
+    if (isCurrent()) {
       notice(byId("connection-message"), error.message, "error");
     }
   } finally {
-    state.testing = false;
+    state.testing.delete(source);
     updateControls();
   }
 });

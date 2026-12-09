@@ -31,6 +31,13 @@ class ConnectionSettings(BaseModel):
     model: str = Field(default="", max_length=256)
     timeout: int = Field(default=10, ge=1, le=30)
 
+    def request_auth(self) -> tuple[dict[str, str], tuple[str, str] | None]:
+        if self.auth == Auth.BEARER:
+            return {"Authorization": f"Bearer {self.secret}"}, None
+        if self.auth == Auth.BASIC:
+            return {}, (self.username, self.secret)
+        return {}, None
+
     @field_validator("url")
     @classmethod
     def validate_url(cls, value: str) -> str:
